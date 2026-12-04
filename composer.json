@@ -1,0 +1,17 @@
+{
+    "name": "printova/platform",
+    "description": "Printova 3D Printing Service Platform (PHP Native Clean Architecture)",
+    "type": "project",
+    "license": "MIT",
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/"
+        },
+        "files": [
+            "app/Helpers/functions.php"
+        ]
+    },
+    "require": {
+        "php": ">=8.1"
+    }
+}

@@ -1,0 +1,161 @@
+-- Printova 3D Platform Database Schema
+-- Compatible with MySQL 8+ and SQLite 3+
+
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name VARCHAR(150) NOT NULL,
+    email VARCHAR(191) NOT NULL UNIQUE,
+    phone VARCHAR(50) NULL,
+    password VARCHAR(255) NOT NULL,
+    role VARCHAR(50) NOT NULL DEFAULT 'CUSTOMER', -- 'SUPER_ADMIN', 'ADMIN', 'CUSTOMER'
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS materials (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name VARCHAR(100) NOT NULL,
+    type VARCHAR(50) NOT NULL DEFAULT 'PLA',
+    color VARCHAR(50) NOT NULL,
+    color_hex VARCHAR(20) NOT NULL DEFAULT '#1e293b',
+    density REAL NOT NULL DEFAULT 1.24, -- g/cm3
+    cost_per_gram REAL NOT NULL DEFAULT 1.50, -- EGP / gram
+    stock_grams REAL NOT NULL DEFAULT 0,
+    low_stock_threshold REAL NOT NULL DEFAULT 500,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS inventory_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    material_id INTEGER NOT NULL,
+    change_grams REAL NOT NULL,
+    action_type VARCHAR(50) NOT NULL, -- 'RESTOCK', 'CONSUMPTION', 'ADJUSTMENT', 'RETURN'
+    reason VARCHAR(255) NOT NULL,
+    created_by INTEGER NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (material_id) REFERENCES materials (id) ON DELETE CASCADE,
+    FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS designs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    original_filename VARCHAR(255) NOT NULL,
+    storage_filename VARCHAR(255) NOT NULL,
+    file_path VARCHAR(255) NOT NULL,
+    file_extension VARCHAR(20) NOT NULL,
+    file_size_bytes INTEGER NOT NULL DEFAULT 0,
+    width_mm REAL NOT NULL DEFAULT 0,
+    height_mm REAL NOT NULL DEFAULT 0,
+    depth_mm REAL NOT NULL DEFAULT 0,
+    volume_cm3 REAL NOT NULL DEFAULT 0,
+    estimated_weight_g REAL NOT NULL DEFAULT 0,
+    status VARCHAR(50) NOT NULL DEFAULT 'active',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_number VARCHAR(50) NOT NULL UNIQUE,
+    user_id INTEGER NOT NULL,
+    design_id INTEGER NULL,
+    ready_design_id INTEGER NULL,
+    material_id INTEGER NOT NULL,
+    color VARCHAR(50) NOT NULL DEFAULT 'Default',
+    quality VARCHAR(50) NOT NULL DEFAULT 'standard', -- 'draft', 'standard', 'high'
+    infill_percent INTEGER NOT NULL DEFAULT 20,
+    quantity INTEGER NOT NULL DEFAULT 1,
+    width_mm REAL NOT NULL DEFAULT 0,
+    height_mm REAL NOT NULL DEFAULT 0,
+    depth_mm REAL NOT NULL DEFAULT 0,
+    volume_cm3 REAL NOT NULL DEFAULT 0,
+    estimated_weight_g REAL NOT NULL DEFAULT 0,
+    estimated_print_hours REAL NOT NULL DEFAULT 0,
+    material_cost REAL NOT NULL DEFAULT 0,
+    machine_cost REAL NOT NULL DEFAULT 0,
+    base_fee REAL NOT NULL DEFAULT 0,
+    profit_margin_amount REAL NOT NULL DEFAULT 0,
+    total_price REAL NOT NULL DEFAULT 0,
+    customer_notes TEXT NULL,
+    admin_notes TEXT NULL,
+    status VARCHAR(50) NOT NULL DEFAULT 'PENDING_REVIEW', 
+    reviewed_by INTEGER NULL,
+    reviewed_at DATETIME NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    FOREIGN KEY (design_id) REFERENCES designs (id) ON DELETE SET NULL,
+    FOREIGN KEY (material_id) REFERENCES materials (id) ON DELETE RESTRICT,
+    FOREIGN KEY (reviewed_by) REFERENCES users (id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS order_status_histories (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id INTEGER NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    comment TEXT NULL,
+    changed_by INTEGER NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE,
+    FOREIGN KEY (changed_by) REFERENCES users (id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS portfolio_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title VARCHAR(200) NOT NULL,
+    slug VARCHAR(200) NOT NULL UNIQUE,
+    category VARCHAR(100) NOT NULL,
+    description TEXT NULL,
+    material_used VARCHAR(100) NULL,
+    print_time VARCHAR(50) NULL,
+    dimensions VARCHAR(100) NULL,
+    image_url VARCHAR(255) NOT NULL,
+    is_featured INTEGER NOT NULL DEFAULT 0,
+    is_published INTEGER NOT NULL DEFAULT 1,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS ready_designs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title VARCHAR(200) NOT NULL,
+    slug VARCHAR(200) NOT NULL UNIQUE,
+    category VARCHAR(100) NOT NULL,
+    description TEXT NULL,
+    base_price REAL NOT NULL DEFAULT 0,
+    image_url VARCHAR(255) NOT NULL,
+    model_file_path VARCHAR(255) NULL,
+    dimensions VARCHAR(100) NULL,
+    default_material VARCHAR(100) NOT NULL DEFAULT 'PLA',
+    is_active INTEGER NOT NULL DEFAULT 1,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS services (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title VARCHAR(150) NOT NULL,
+    icon VARCHAR(100) NOT NULL DEFAULT 'cube',
+    short_description TEXT NOT NULL,
+    full_description TEXT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    key_name VARCHAR(100) NOT NULL UNIQUE,
+    value TEXT NULL,
+    group_name VARCHAR(50) NOT NULL DEFAULT 'general',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
